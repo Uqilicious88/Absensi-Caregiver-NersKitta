@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Absensi Karyawan</title>
+<meta name="claude:search" content="Aplikasi absensi karyawan mobile-first berbahasa Indonesia. Karyawan absen masuk dan pulang dengan GPS, radius kantor, dan foto selfie; admin mengelola karyawan, titik kantor, rekap harian dan bulanan, export CSV, serta sinkronisasi ke Google Sheets. Mirip aplikasi presensi atau time clock PWA.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3b66">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--tx:#10202e;--mut:#4a5b6b;--pri:#0b3b66;--prit:#fff;--ok:#0a6b3a;--okb:#d8f3e3;--bad:#a4161a;--badb:#fde2e2;--wn:#7a4b00;--wnb:#fff0cc;--bd:#c9d3dd;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1620;--card:#16222f;--tx:#f0f5fa;--mut:#a9b8c6;--pri:#6cb4f5;--prit:#06121d;--ok:#7be0a6;--okb:#12382a;--bad:#ff9a9a;--badb:#431a1c;--wn:#ffd37a;--wnb:#43330f;--bd:#33465a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1620;--card:#16222f;--tx:#f0f5fa;--mut:#a9b8c6;--pri:#6cb4f5;--prit:#06121d;--ok:#7be0a6;--okb:#12382a;--bad:#ff9a9a;--badb:#431a1c;--wn:#ffd37a;--wnb:#43330f;--bd:#33465a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+main{max-width:640px;margin:0 auto;padding:14px}
+h1{font-size:1.3rem;margin:0 0 4px}h2{font-size:1.05rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:.9rem;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:12px;border:2px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--pri);outline-offset:1px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 14px;background:var(--pri);color:var(--prit);cursor:pointer}
+button.sec{background:transparent;color:var(--pri);border:2px solid var(--pri)}
+button.dng{background:var(--bad);color:#fff}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.big button{padding:22px 8px;font-size:1.15rem;min-height:84px}
+.big .in{background:var(--ok);color:#fff}.big .out{background:var(--wn);color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .big .in,:root:not([data-theme="light"]) .big .out{color:#06121d}}
+:root[data-theme="dark"] .big .in,:root[data-theme="dark"] .big .out{color:#06121d}
+.big .out{background:#8a4b00}:root[data-theme="dark"] .big .out{background:var(--wn)}
+.clock{font-size:2.2rem;font-weight:800;letter-spacing:.5px}
+.pill{display:inline-block;padding:4px 10px;border-radius:99px;font-weight:700;font-size:.85rem}
+.ok{background:var(--okb);color:var(--ok)}.bad{background:var(--badb);color:var(--bad)}.wn{background:var(--wnb);color:var(--wn)}
+.err{background:var(--badb);color:var(--bad);padding:10px 12px;border-radius:10px;margin:8px 0;font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:2px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:14px 4px}
+nav button.on{color:var(--pri);box-shadow:inset 0 3px 0 var(--pri)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}.stat b{font-size:1.5rem;display:block}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;padding:10px 4px;background:var(--card);color:var(--pri);border:2px solid var(--bd)}.tabs .on{background:var(--pri);color:var(--prit);border-color:var(--pri)}
+.mut{color:var(--mut);font-size:.88rem}
+pre{background:var(--bg);border:1px solid var(--bd);padding:10px;border-radius:10px;overflow:auto;max-height:340px;font-size:.78rem;white-space:pre}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:12px;border-radius:10px;font-weight:600;display:none;z-index:9;text-align:center}
+img.sf{width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid var(--bd)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<nav><button id="n-abs" onclick="go('abs')">Absen</button><button id="n-adm" onclick="go('adm')">Admin</button><button id="n-set" onclick="go('set')">Setup</button></nav>
+<script type="text/plain" id="gs">// ===== Google Apps Script: Extensions > Apps Script di Google Sheet =====
+const KEY='GANTI_KUNCI_RAHASIA';
+const H_EMP=['ID','Nama','Jabatan','PIN','JamMasuk','JamPulang','Tipe','Upah'];
+const H_REK=['ID','Waktu','EmpID','Nama','Tipe','Lat','Lng','Akurasi','Jarak_m','Status','FotoURL'];
+function sh_(n,h){const ss=SpreadsheetApp.getActive();let s=ss.getSheetByName(n);
+  if(!s){s=ss.insertSheet(n);s.appendRow(h);
+    if(n==='DataKaryawan')s.getRange('D:F').setNumberFormat('@');}
+  return s;}
+function out_(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
+function folder_(){const it=DriveApp.getFoldersByName('FotoAbsensi');return it.hasNext()?it.next():DriveApp.createFolder('FotoAbsensi');}
+function doGet(e){
+  if(e.parameter.key!==KEY)return out_({ok:false,error:'Kunci salah'});
+  if(e.parameter.action==='rekap'){
+    const v=sh_('RekapAbsensi',H_REK).getDataRange().getValues().slice(1);
+    return out_({ok:true,recs:v.filter(r=>r[0]).map(r=>({id:r[0],ts:new Date(r[1]).getTime(),empId:r[2],nama:r[3],type:r[4],lat:r[5],lng:r[6],acc:r[7],dist:r[8],inside:r[9]==='Dalam Radius',url:r[10],synced:true}))});
+  }
+  const v=sh_('DataKaryawan',H_EMP).getDataRange().getValues().slice(1);
+  return out_({ok:true,emps:v.filter(r=>r[0]).map(r=>({id:String(r[0]),nama:r[1],jabatan:r[2],pin:String(r[3]),masuk:String(r[4]),pulang:String(r[5]),tipe:r[6],upah:Number(r[7])||0}))});
+}
+function doPost(e){
+  const d=JSON.parse(e.postData.contents);
+  if(d.key!==KEY)return out_({ok:false,error:'Kunci salah'});
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    if(d.action==='saveEmployees'){
+      const s=sh_('DataKaryawan',H_EMP);
+      if(s.getLastRow()>1)s.getRange(2,1,s.getLastRow()-1,8).clearContent();
+      if(d.emps.length)s.getRange(2,1,d.emps.length,8).setValues(d.emps.map(x=>[x.id,x.nama,x.jabatan,x.pin,x.masuk,x.pulang,x.tipe,x.upah]));
+      return out_({ok:true});
+    }
+    if(d.action==='absen'){
+      const s=sh_('RekapAbsensi',H_REK);
+      const ids=s.getLastRow()>1?s.getRange(2,1,s.getLastRow()-1,1).getValues().flat():[];
+      const done=[];
+      d.records.forEach(r=>{
+        if(ids.indexOf(r.id)<0){
+          let url='';
+          if(r.photo){
+            const b=Utilities.newBlob(Utilities.base64Decode(r.photo.split(',')[1]),'image/jpeg',r.id+'.jpg');
+            const f=folder_().createFile(b);
+            f.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);
+            url=f.getUrl();
+          }
+          s.appendRow([r.id,new Date(r.ts).toISOString(),r.empId,r.nama,r.type,r.lat,r.lng,r.acc,r.dist,r.inside?'Dalam Radius':'Luar Radius',url]);
+        }
+        done.push(r.id);
+      });
+      return out_({ok:true,done:done});
+    }
+    return out_({ok:false,error:'Aksi tidak dikenal'});
+  }finally{lock.releaseLock();}
+}</script>
+<script type="text/plain" id="swc">// sw.js (simpan sejajar dengan index.html)
+const C='absensi-v1';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html'])));self.skipWaiting();});
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET'||!e.request.url.startsWith(self.location.origin))return;
+  e.respondWith(fetch(e.request).then(r=>{const k=r.clone();caches.open(C).then(c=>c.put(e.request,k));return r;}).catch(()=>caches.match(e.request)));
+});</script>
+<script>
+const K='absensi_v1';
+const DEF={emps:[
+{id:'E1',nama:'Budi Santoso',jabatan:'Staf Gudang',pin:'1111',masuk:'08:00',pulang:'17:00',tipe:'harian',upah:150000},
+{id:'E2',nama:'Siti Rahayu',jabatan:'Admin',pin:'2222',masuk:'09:00',pulang:'17:00',tipe:'bulanan',upah:4500000},
+{id:'E3',nama:'Andi Wijaya',jabatan:'Kurir',pin:'3333',masuk:'08:00',pulang:'16:00',tipe:'jam',upah:20000}],
+office:{lat:-6.4025,lng:106.7942,radius:100},adminPin:'123456',api:'',key:'',fotoWajib:false,recs:[]};
+let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Penyimpanan lokal penuh atau ditolak. Sinkronkan lalu hapus data lama.')}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const hm=t=>t?new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':'):'-';
+const tm=s=>{const p=String(s||'0:0').split(':');return (+p[0])*60+(+p[1]||0)};
+const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
+let tab='abs',cur={emp:'',pos:null,photo:null,err:'',busy:false},adm={ok:false,sub:'dash',mode:'day',date:dk(Date.now()),edit:null,msg:''};
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
+function go(t){tab=t;render()}
+function haversine(a,b,c,d){const R=6371000,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function render(){
+  ['abs','adm','set'].forEach(t=>$('n-'+t).className=t===tab?'on':'');
+  $('app').innerHTML=tab==='abs'?vAbs():tab==='adm'?vAdm():vSet();
+  if(tab==='abs'){tick();if(!cur.pos&&!cur.err&&!cur.busy)locate()}
+}
+/* ===== ABSEN ===== */
+function badge(){const n=S.recs.filter(r=>!r.synced).length;return `<span class="pill ${navigator.onLine?'ok':'bad'}">${navigator.onLine?'Online':'Offline'}</span> <span class="pill ${n?'wn':'ok'}">Antrean: ${n}</span>`}
+function vAbs(){
+  const e=S.emps.find(x=>x.id===cur.emp),p=cur.pos;let loc='';
+  if(cur.busy)loc='<p class="mut">Mencari lokasi GPS...</p>';
+  else if(cur.err)loc=`<div class="err">${esc(cur.err)}</div><button class="sec" onclick="locate()">Coba lagi</button>`;
+  else if(p){const d=haversine(p.latitude,p.longitude,S.office.lat,S.office.lng),ins=d<=S.office.radius;
+    loc=`<p><span class="pill ${ins?'ok':'bad'}">${ins?'Dalam Radius':'Luar Radius'}</span> Jarak ke kantor: <b>${Math.round(d)} m</b> (batas ${S.office.radius} m)</p><p class="mut">Lat ${p.latitude.toFixed(6)}, Lng ${p.longitude.toFixed(6)}, akurasi ±${Math.round(p.accuracy)} m</p><button class="sec" onclick="locate()">Perbarui lokasi</button>`}
+  const today=e?S.recs.filter(r=>r.empId===e.id&&dk(r.ts)===dk(Date.now())):[];
+  const tIn=today.find(r=>r.type==='masuk'),tOut=today.filter(r=>r.type==='pulang').pop();
+  return `<div class="card"><h1>Absensi Karyawan</h1><div class="clock" id="clk"></div><div id="dt" class="mut"></div><p>${badge()}</p></div>
+<div class="card"><label for="emp">Nama karyawan</label><select id="emp" onchange="cur.emp=this.value;render()"><option value="">Pilih nama...</option>${S.emps.map(x=>`<option value="${esc(x.id)}" ${x.id===cur.emp?'selected':''}>${esc(x.nama)} (${esc(x.jabatan)})</option>`).join('')}</select>
+<label for="pin">PIN karyawan</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN 4 digit">
+${e?`<p class="mut">Shift ${esc(e.masuk)} - ${esc(e.pulang)}. Hari ini: masuk ${hm(tIn&&tIn.ts)}, pulang ${hm(tOut&&tOut.ts)}</p>`:''}</div>
+<div class="card"><h2>Lokasi</h2>${loc}</div>
+<div class="card"><h2>Foto selfie${S.fotoWajib?' (wajib)':' (opsional)'}</h2><div class="row" style="align-items:center"><input id="ph" type="file" accept="image/*" capture="user" onchange="pickPhoto(this)">${cur.photo?`<img class="sf" src="${cur.photo}" alt="Foto selfie">`:''}</div><p class="mut">Jika kamera tidak terbuka, izinkan akses Kamera untuk situs ini di pengaturan browser, atau pilih foto dari galeri.</p></div>
+<div class="big"><button class="in" onclick="absen('masuk')">Absen Masuk</button><button class="out" onclick="absen('pulang')">Absen Pulang</button></div>
+<div class="card" style="margin-top:12px"><button onclick="sync()" style="width:100%">Sync Sekarang</button><p class="mut">${S.api?'Terhubung ke Google Sheet.':'Mode demo: data hanya tersimpan di perangkat ini. Hubungkan Google Sheet di tab Setup.'}</p></div>`}
+function tick(){const c=$('clk');if(!c)return;const d=new Date();c.textContent=d.toLocaleTimeString('id-ID');$('dt').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});clearTimeout(tick.h);tick.h=setTimeout(tick,1000)}
+function locate(){
+  cur.err='';cur.busy=true;if(tab==='abs')render();
+  const f=m=>{cur.busy=false;cur.err=m;if(tab==='abs')render()};
+  if(!navigator.geolocation)return f('Browser ini tidak mendukung GPS. Gunakan Chrome atau Safari terbaru.');
+  navigator.geolocation.getCurrentPosition(p=>{cur.busy=false;cur.pos=p.coords;if(tab==='abs')render()},
+    e=>f({1:'Izin lokasi ditolak. Buka pengaturan browser, izinkan Lokasi untuk situs ini, lalu muat ulang halaman.',2:'Lokasi tidak tersedia. Nyalakan GPS dan coba di area terbuka.',3:'Pencarian lokasi melewati batas waktu. Coba lagi.'}[e.code]||'Gagal mengambil lokasi.'),
+    {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+function pickPhoto(inp){
+  const f=inp.files[0];if(!f)return;const r=new FileReader();
+  r.onerror=()=>toast('Foto gagal dibaca. Coba ambil ulang.');
+  r.onload=()=>{const im=new Image();im.onerror=()=>toast('File bukan gambar yang valid.');
+    im.onload=()=>{const s=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cur.photo=c.toDataURL('image/jpeg',.6);render()};im.src=r.result};
+  r.readAsDataURL(f);
+}
+function absen(type){
+  const e=S.emps.find(x=>x.id===cur.emp);
+  if(!e)return toast('Pilih nama karyawan terlebih dahulu.');
+  if(($('pin').value||'')!==String(e.pin))return toast('PIN salah. Periksa kembali.');
+  if(!cur.pos)return toast('Lokasi belum didapat. Aktifkan GPS lalu tekan Perbarui lokasi.');
+  if(S.fotoWajib&&!cur.photo)return toast('Foto selfie wajib diambil.');
+  const now=Date.now();
+  if(S.recs.some(r=>r.empId===e.id&&r.type===type&&dk(r.ts)===dk(now)))return toast('Anda sudah absen '+type+' hari ini.');
+  const p=cur.pos,d=haversine(p.latitude,p.longitude,S.office.lat,S.office.lng);
+  S.recs.push({id:'R'+now+Math.random().toString(36).slice(2,6),ts:now,empId:e.id,nama:e.nama,type,lat:p.latitude,lng:p.longitude,acc:Math.round(p.accuracy),dist:Math.round(d),inside:d<=S.office.radius,photo:cur.photo,synced:false});
+  save();cur.photo=null;toast('Absen '+type+' berhasil dicatat pukul '+hm(now)+(d<=S.office.radius?'.':' (di luar radius).'));
+  render();if(navigator.onLine&&S.api)sync(true);
+}
+/* ===== SYNC ===== */
+async function api(method,body,qs){
+  const u=S.api+(method==='GET'?'?key='+encodeURIComponent(S.key)+(qs||''):'');
+  const r=await fetch(u,method==='GET'?{}:{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:S.key},body))});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'Respon tidak valid');return j;
+}
+async function sync(quiet){
+  const q=S.recs.filter(r=>!r.synced);
+  if(!q.length)return quiet||toast('Tidak ada antrean untuk disinkronkan.');
+  if(!S.api){q.forEach(r=>r.synced=true);save();render();return toast('Mode demo: '+q.length+' data ditandai tersinkron (lokal).')}
+  if(!navigator.onLine)return toast('Perangkat offline. Data tetap aman di antrean.');
+  try{const j=await api('POST',{action:'absen',records:q});q.forEach(r=>{if(j.done.includes(r.id)){r.synced=true;delete r.photo}});save();toast('Sinkron berhasil: '+j.done.length+' data.')}
+  catch(e){toast('Sinkron gagal: '+e.message+'. Data tetap di antrean.')}
+  render();
+}
+window.addEventListener('online',()=>{if(S.api)sync(true);if(tab==='abs')render()});
+window.addEventListener('offline',()=>{if(tab==='abs')render()});
+/* ===== ADMIN ===== */
+function vAdm(){
+  if(!adm.ok)return `<div class="card"><h1>Admin</h1><label for="ap">PIN admin</label><input id="ap" type="password" inputmode="numeric" onkeydown="if(event.key==='Enter')admLogin()"><p class="mut">PIN bawaan: 123456. Ganti di sub-menu Kantor.</p><button onclick="admLogin()" style="width:100%">Masuk</button></div>`;
+  const t=(k,l)=>`<button class="${adm.sub===k?'on':''}" onclick="adm.sub='${k}';adm.edit=null;render()">${l}</button>`;
+  return `<div class="tabs">${t('dash','Dashboard')}${t('emp','Karyawan')}${t('off','Kantor')}</div>`+(adm.sub==='dash'?vDash():adm.sub==='emp'?vEmp():vOff());
+}
+function admLogin(){if($('ap').value===S.adminPin){adm.ok=true;render()}else toast('PIN admin salah.')}
+function days(pre){const m={};S.recs.filter(r=>dk(r.ts).startsWith(pre)).sort((a,b)=>a.ts-b.ts).forEach(r=>{const k=r.empId+'|'+dk(r.ts),o=m[k]||(m[k]={empId:r.empId,nama:r.nama,date:dk(r.ts)});if(r.type==='masuk'&&!o.in)o.in=r;if(r.type==='pulang')o.out=r});return Object.values(m).map(o=>{const e=S.emps.find(x=>x.id===o.empId)||{masuk:'08:00',pulang:'17:00'};let late=0,dur=0,ot=0;
+  if(o.in){const d=new Date(o.in.ts);late=Math.max(0,d.getHours()*60+d.getMinutes()-tm(e.masuk))}
+  if(o.in&&o.out){dur=(o.out.ts-o.in.ts)/36e5;const d=new Date(o.out.ts);ot=Math.max(0,(d.getHours()*60+d.getMinutes()-tm(e.pulang))/60)}
+  return Object.assign(o,{late,dur,ot})})}
+function vDash(){
+  const pre=adm.mode==='day'?adm.date:adm.date.slice(0,7),ds=days(pre),by={};
+  ds.forEach(o=>{const b=by[o.empId]||(by[o.empId]={nama:o.nama,id:o.empId,h:0,l:0,dur:0,ot:0});b.h++;if(o.late>0)b.l++;b.dur+=o.dur;b.ot+=o.ot});
+  const tot=Object.values(by).reduce((a,b)=>({h:a.h+b.h,l:a.l+b.l,d:a.d+b.dur,o:a.o+b.ot}),{h:0,l:0,d:0,o:0});
+  const wage=b=>{const e=S.emps.find(x=>x.id===b.id);if(!e||!e.upah)return 0;return e.tipe==='harian'?b.h*e.upah:e.tipe==='jam'?b.dur*e.upah:(adm.mode==='day'?e.upah/26:e.upah)};
+  return `<div class="card"><div class="row"><div><label for="md">Periode</label><select id="md" onchange="adm.mode=this.value;render()"><option value="day" ${adm.mode==='day'?'selected':''}>Harian</option><option value="mon" ${adm.mode==='mon'?'selected':''}>Bulanan</option></select></div><div><label for="dd">Tanggal / bulan</label><input id="dd" type="date" value="${adm.date}" onchange="adm.date=this.value||adm.date;render()"></div></div></div>
+<div class="stats"><div class="stat"><b>${tot.h}</b>Total hadir (hari-orang)</div><div class="stat"><b>${tot.l}</b>Terlambat</div><div class="stat"><b>${tot.d.toFixed(1)} j</b>Durasi kerja</div><div class="stat"><b>${tot.o.toFixed(1)} j</b>Lembur</div></div>
+<div class="card"><h2>Rekap per karyawan</h2><div class="scroll"><table><tr><th>Nama</th><th>Hadir</th><th>Telat</th><th>Jam</th><th>Lembur</th><th>Est. upah</th></tr>${Object.values(by).map(b=>`<tr><td>${esc(b.nama)}</td><td>${b.h}</td><td>${b.l}</td><td>${b.dur.toFixed(1)}</td><td>${b.ot.toFixed(1)}</td><td>${rp(wage(b))}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Belum ada data pada periode ini.</td></tr>'}</table></div></div>
+<div class="card"><h2>Detail</h2><div class="scroll"><table><tr><th>Tanggal</th><th>Nama</th><th>Masuk</th><th>Pulang</th><th>Telat</th><th>Radius</th></tr>${ds.map(o=>`<tr><td>${o.date}</td><td>${esc(o.nama)}</td><td>${hm(o.in&&o.in.ts)}</td><td>${hm(o.out&&o.out.ts)}</td><td>${o.late?o.late+' mnt':'-'}</td><td>${o.in?`<span class="pill ${o.in.inside?'ok':'bad'}">${o.in.inside?'Dalam':'Luar'}</span>`:'-'}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Kosong.</td></tr>'}</table></div></div>
+<div class="row"><button onclick="csv(true)">Unduh CSV</button><button class="sec" onclick="csv(false)">Salin CSV</button>${S.api?'<button class="sec" onclick="pullRec()">Tarik rekap dari Sheet</button>':''}</div>`}
+function csv(dl){
+  const pre=adm.mode==='day'?adm.date:adm.date.slice(0,7);
+  const rows=[['Tanggal','Nama','Masuk','Pulang','Durasi_jam','Terlambat_menit','Lembur_jam','Radius_masuk']].concat(days(pre).map(o=>[o.date,o.nama,hm(o.in&&o.in.ts),hm(o.out&&o.out.ts),o.dur.toFixed(2),o.late,o.ot.toFixed(2),o.in?(o.in.inside?'Dalam Radius':'Luar Radius'):'']));
+  const t=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  if(dl){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='absensi-'+pre+'.csv';document.body.appendChild(a);a.click();a.remove();toast('Mengunduh CSV. Jika tidak muncul, gunakan Salin CSV.')}catch(e){toast('Unduh diblokir. Gunakan Salin CSV.')}}
+  else navigator.clipboard.writeText(t).then(()=>toast('CSV disalin ke papan klip.'),()=>toast('Salin ditolak oleh browser.'));
+}
+async function pullRec(){try{const j=await api('GET',null,'&action=rekap');const ids=new Set(S.recs.map(r=>r.id));let n=0;j.recs.forEach(r=>{if(!ids.has(r.id)){S.recs.push(r);n++}});save();toast(n+' data baru ditarik.');render()}catch(e){toast('Gagal menarik: '+e.message)}}
+function vEmp(){
+  const e=adm.edit||{id:'',nama:'',jabatan:'',pin:'',masuk:'08:00',pulang:'17:00',tipe:'harian',upah:0};
+  return `<div class="card"><h2>${e.id?'Ubah':'Tambah'} karyawan</h2>
+<label for="f1">Nama</label><input id="f1" value="${esc(e.nama)}"><label for="f2">Jabatan</label><input id="f2" value="${esc(e.jabatan)}"><label for="f3">PIN (angka)</label><input id="f3" inputmode="numeric" value="${esc(e.pin)}">
+<div class="row"><div><label for="f4">Jam masuk</label><input id="f4" type="time" value="${e.masuk}"></div><div><label for="f5">Jam pulang</label><input id="f5" type="time" value="${e.pulang}"></div></div>
+<div class="row"><div><label for="f6">Tipe upah</label><select id="f6">${['harian','bulanan','jam'].map(t=>`<option value="${t}" ${e.tipe===t?'selected':''}>${t[0].toUpperCase()+t.slice(1)}</option>`).join('')}</select></div><div><label for="f7">Nominal upah (Rp, opsional)</label><input id="f7" type="number" min="0" value="${e.upah}"></div></div>
+<div class="row" style="margin-top:12px"><button onclick="saveEmp()">Simpan</button>${e.id?'<button class="sec" onclick="adm.edit=null;render()">Batal</button>':''}</div></div>
+<div class="card"><h2>Daftar karyawan (${S.emps.length})</h2><div class="scroll"><table><tr><th>Nama</th><th>Shift</th><th>Upah</th><th></th></tr>${S.emps.map(x=>`<tr><td>${esc(x.nama)}<br><span class="mut">${esc(x.jabatan)}</span></td><td>${esc(x.masuk)}-${esc(x.pulang)}</td><td>${x.upah?rp(x.upah)+'/'+x.tipe:'-'}</td><td><button class="sec" onclick="editEmp('${x.id}')">Ubah</button> <button class="dng" onclick="delEmp('${x.id}')">Hapus</button></td></tr>`).join('')}</table></div></div>
+${S.api?'<div class="row"><button class="sec" onclick="pullEmp()">Tarik dari Sheet</button><button class="sec" onclick="pushEmp()">Kirim ke Sheet</button></div>':'<p class="mut">Hubungkan Google Sheet (tab Setup) untuk sinkronisasi data karyawan.</p>'}`}
+function editEmp(id){adm.edit=S.emps.find(x=>x.id===id);render();scrollTo(0,0)}
+function delEmp(id){if(!confirm('Hapus karyawan ini? Riwayat absensi tetap tersimpan.'))return;S.emps=S.emps.filter(x=>x.id!==id);save();render()}
+function saveEmp(){
+  const v=i=>$('f'+i).value.trim(),o={nama:v(1),jabatan:v(2),pin:v(3),masuk:v(4)||'08:00',pulang:v(5)||'17:00',tipe:v(6),upah:+v(7)||0};
+  if(!o.nama||!/^\d{3,8}$/.test(o.pin))return toast('Isi nama dan PIN angka 3-8 digit.');
+  if(adm.edit&&adm.edit.id)Object.assign(S.emps.find(x=>x.id===adm.edit.id),o);else S.emps.push(Object.assign({id:'E'+Date.now().toString(36)},o));
+  adm.edit=null;save();toast('Data karyawan disimpan.');render();
+}
+async function pullEmp(){try{const j=await api('GET');if(!j.emps.length)return toast('Sheet DataKaryawan masih kosong.');S.emps=j.emps;save();toast(j.emps.length+' karyawan ditarik.');render()}catch(e){toast('Gagal menarik: '+e.message)}}
+async function pushEmp(){try{await api('POST',{action:'saveEmployees',emps:S.emps});toast('Data karyawan terkirim ke Sheet.')}catch(e){toast('Gagal mengirim: '+e.message)}}
+function vOff(){const o=S.office;return `<div class="card"><h2>Titik kantor</h2>
+<div class="row"><div><label for="o1">Latitude</label><input id="o1" type="number" step="any" value="${o.lat}"></div><div><label for="o2">Longitude</label><input id="o2" type="number" step="any" value="${o.lng}"></div></div>
+<label for="o3">Radius toleransi (meter)</label><input id="o3" type="number" min="10" value="${o.radius}">
+<label for="o4">PIN admin baru (kosongkan jika tidak diganti)</label><input id="o4" type="password" inputmode="numeric">
+<label><input id="o5" type="checkbox" style="width:auto" ${S.fotoWajib?'checked':''}> Foto selfie wajib saat absen</label>
+<div class="row" style="margin-top:12px"><button onclick="saveOff()">Simpan</button><button class="sec" onclick="useMe()">Pakai lokasi saya</button></div><div id="om"></div></div>
+<button class="dng" onclick="adm.ok=false;render()">Keluar admin</button>`}
+function saveOff(){const lat=parseFloat($('o1').value),lng=parseFloat($('o2').value),r=parseInt($('o3').value);
+  if(!(lat>=-90&&lat<=90&&lng>=-180&&lng<=180&&r>0))return toast('Koordinat atau radius tidak valid.');
+  S.office={lat,lng,radius:r};const p=$('o4').value.trim();if(p){if(p.length<4)return toast('PIN admin minimal 4 digit.');S.adminPin=p}
+  S.fotoWajib=$('o5').checked;save();toast('Pengaturan kantor disimpan.')}
+function useMe(){if(!navigator.geolocation)return toast('GPS tidak didukung.');navigator.geolocation.getCurrentPosition(p=>{$('o1').value=p.coords.latitude.toFixed(6);$('o2').value=p.coords.longitude.toFixed(6);toast('Lokasi terisi. Tekan Simpan.')},e=>toast(e.code===1?'Izin lokasi ditolak. Izinkan di pengaturan browser.':'Gagal mengambil lokasi.'),{enableHighAccuracy:true,timeout:15000})}
+/* ===== SETUP ===== */
+function vSet(){return `<div class="card"><h1>Hubungkan Google Sheet</h1>
+<label for="s1">URL Web App (Apps Script)</label><input id="s1" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(S.api)}">
+<label for="s2">Kunci rahasia (sama dengan KEY di script)</label><input id="s2" type="password" value="${esc(S.key)}">
+<div class="row" style="margin-top:12px"><button onclick="saveApi()">Simpan</button><button class="sec" onclick="S.api='';S.key='';save();render();toast('Kembali ke mode demo.')">Mode demo</button></div>
+<p class="mut">Status: ${S.api?'Terhubung ke Google Sheet.':'Mode demo lokal (belum terhubung).'}</p></div>
+<div class="card"><h2>Langkah singkat</h2><ol class="mut"><li>Buat Google Sheet baru, buka Extensions, lalu Apps Script.</li><li>Tempel kode di bawah, ganti KEY dengan kata sandi panjang.</li><li>Deploy, New deployment, Web app. Execute as: Me, Who has access: Anyone. Izinkan akses Drive dan Sheet.</li><li>Salin URL /exec ke kolom di atas, lalu tekan Simpan.</li><li>Di Admin, Karyawan, tekan Kirim ke Sheet untuk mengisi DataKaryawan.</li></ol></div>
+<div class="card"><h2>Kode Apps Script</h2><pre id="gsp"></pre><button class="sec" onclick="cp('gs')">Salin kode script</button></div>
+<div class="card"><h2>sw.js (agar bisa offline dan diinstal)</h2><pre id="swp"></pre><button class="sec" onclick="cp('swc')">Salin sw.js</button></div>`}
+function saveApi(){const u=$('s1').value.trim();if(u&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u))return toast('URL harus berakhiran /exec dari deployment Web app.');S.api=u;S.key=$('s2').value.trim();save();toast('Pengaturan disimpan.');render()}
+function cp(id){navigator.clipboard.writeText($(id).textContent).then(()=>toast('Disalin.'),()=>toast('Salin ditolak. Pilih teks lalu salin manual.'))}
+const _r=render;render=function(){_r();if(tab==='set'){$('gsp').textContent=$('gs').textContent;$('swp').textContent=$('swc').textContent}};
+/* ===== PWA ===== */
+try{const ic="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0b3b66"/><path d="M140 270l80 80 160-190" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+const m={name:'Absensi Karyawan',short_name:'Absensi',display:'standalone',background_color:'#0b3b66',theme_color:'#0b3b66',start_url:location.href.split('#')[0],icons:[{src:ic,sizes:'512x512',type:'image/svg+xml',purpose:'any'}]};
+const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.appendChild(l);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+render();
+</script>
+</body>
+</html>
